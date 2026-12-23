@@ -1,0 +1,23 @@
+
+{
+    "id": "HomeCPE",
+    "name": "Setup HomeCPE",
+    "description": "Basic home router configuration with DHCP client on the WAN interface (ether1), a LAN bridge combining ethernet ports (ether2–ether5) and wireless interfaces (wlan1–wlan2), and a DHCP server providing automatic IP addresses to connected devices within the 192.168.150.0/24 network.",
+
+    "inputs": [
+    ],
+
+    "commands": [
+        "ip/dhcp-client/add interface=ether1 disabled=no",
+        "interface/bridge/add name=HomeCPE-Bridge",
+        "interface/bridge/port/add bridge=HomeCPE-Bridge interface=ether2",
+        "interface/bridge/port/add bridge=HomeCPE-Bridge interface=ether3",
+        "interface/bridge/port/add bridge=HomeCPE-Bridge interface=ether4",
+        "interface/bridge/port/add bridge=HomeCPE-Bridge interface=ether5",
+        "interface/bridge/port/add bridge=HomeCPE-Bridge interface=wlan1", 
+        "interface/bridge/port/add bridge=HomeCPE-Bridge interface=wlan2",
+        "ip/pool/add name=HomeCPE ranges=192.168.150.2-192.168.150.254",
+        "ip/address/add address=192.168.150.1 interface=HomeCPE-Bridge",
+        "ip/dhcp-server/add address-pool=HomeCPE interface=HomeCPE-Bridge disabled=no"
+    ]
+}

@@ -1,0 +1,69 @@
+{
+    "id": "SOHORouter",
+    "name": "SOHO Router",
+    "description": "Basic router configuration for a small office or home network. Configures LAN and WAN interfaces and adds a default route.",
+    "inputs": [
+        {
+            "name": "hostname",
+            "type": "string",
+            "default": "SOHO-Router",
+            "required": true
+        },
+        {
+            "name": "lan_interface",
+            "type": "string",
+            "default": "GigabitEthernet0/0",
+            "required": true
+        },
+        {
+            "name": "lan_ip",
+            "type": "string",
+            "default": "192.168.1.1",
+            "required": true
+        },
+        {
+            "name": "lan_mask",
+            "type": "string",
+            "default": "255.255.255.0",
+            "required": true
+        },
+        {
+            "name": "wan_interface",
+            "type": "string",
+            "default": "GigabitEthernet0/1",
+            "required": true
+        },
+        {
+            "name": "wan_ip",
+            "type": "string",
+            "default": "203.0.113.2",
+            "required": true
+        },
+        {
+            "name": "wan_mask",
+            "type": "string",
+            "default": "255.255.255.252",
+            "required": true
+        },
+        {
+            "name": "next_hop",
+            "type": "string",
+            "default": "203.0.113.1",
+            "required": true
+        }
+    ],
+    "commands": [
+        "configure terminal",
+        "hostname {hostname}",
+        "interface {lan_interface}",
+        "ip address {lan_ip} {lan_mask}",
+        "no shutdown",
+        "exit",
+        "interface {wan_interface}",
+        "ip address {wan_ip} {wan_mask}",
+        "no shutdown",
+        "exit",
+        "ip route 0.0.0.0 0.0.0.0 {next_hop}",
+        "end"
+    ]
+}

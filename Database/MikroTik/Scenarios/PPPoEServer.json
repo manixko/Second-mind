@@ -1,0 +1,53 @@
+{
+    "id": "PPPoEServer",
+    "name": "PPPoE Server Setup",
+    "description": "Basic PPPoE server setup on a selected LAN interface, with an address pool, PPP profile and one initial subscriber account. Does not configure WAN internet access.",
+    "inputs": [
+        {
+            "name": "server_interface",
+            "label": "PPPoE Server Interface",
+            "type": "interface",
+            "default": "ether2"
+        },
+        {
+            "name": "service_name",
+            "label": "PPPoE Service Name",
+            "type": "string",
+            "default": "pppoe-service"
+        },
+        {
+            "name": "local_address",
+            "label": "Local Address",
+            "type": "string",
+            "default": "10.20.30.1"
+        },
+        {
+            "name": "pool_start",
+            "label": "Client Pool Start",
+            "type": "string",
+            "default": "10.20.30.10"
+        },        {
+            "name": "pool_end",
+            "label": "Client Pool End",
+            "type": "string",
+            "default": "10.20.30.100"
+        },
+        {
+            "name": "username",
+            "label": "Initial PPPoE Username",
+            "type": "string",
+            "default": "client1"
+        },
+        {
+            "name": "password",
+            "label": "Initial PPPoE Password",
+            "type": "string"
+        }
+    ],
+    "commands": [
+        "/ip/pool/add name=pppoe-pool ranges={pool_start}-{pool_end}",
+        "/ppp/profile/add name=pppoe-profile local-address={local_address} remote-address=pppoe-pool dns-server=1.1.1.1,8.8.8.8",
+        "/interface/pppoe-server/server/add interface={server_interface} service-name={service_name} default-profile=pppoe-profile authentication=pap,chap,mschap1,mschap2 one-session-per-host=yes disabled=no",
+        "/ppp/secret/add name={username} password={password} service=pppoe profile=pppoe-profile"
+    ]
+}

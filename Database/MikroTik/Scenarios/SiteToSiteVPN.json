@@ -1,0 +1,68 @@
+{
+    "id": "SiteToSiteVPN",
+    "name": "Site-to-Site VPN",
+    "description": "Establishes a secure site-to-site IPsec VPN tunnel between two MikroTik routers over the Internet using IKEv2 and a pre-shared key. Includes IPsec peer, proposal, policy, NAT bypass and firewall configuration.",
+    "inputs": [
+        {
+            "name": "local_public_ip",
+            "type": "string",
+            "default": "203.0.113.1",
+            "required": true
+        },
+        {
+            "name": "remote_public_ip",
+            "type": "string",
+            "default": "198.51.100.1",
+            "required": true
+        },
+        {
+            "name": "local_subnet",
+            "type": "string",
+            "default": "192.168.1.0/24",
+            "required": true
+        },
+        {
+            "name": "remote_subnet",
+            "type": "string",
+            "default": "192.168.2.0/24",
+            "required": true
+        },
+        {
+            "name": "shared_key",
+            "type": "string",
+            "default": "ChangeThisStrongKey123!",
+            "required": true
+        },
+        {
+            "name": "peer_name",
+            "type": "string",
+            "default": "SiteToSite-Peer",
+            "required": true
+        },
+        {
+            "name": "profile_name",
+            "type": "string",
+            "default": "SiteToSite-Profile",
+            "required": true
+        },
+        {
+            "name": "proposal_name",
+            "type": "string",
+            "default": "SiteToSite-Proposal",
+            "required": true
+        }
+    ],
+    "commands": [
+        "/ip ipsec profile add name={profile_name} hash-algorithm=sha256 enc-algorithm=aes-256 dh-group=modp2048",
+        "/ip ipsec proposal add name={proposal_name} auth-algorithms=sha256 enc-algorithms=aes-256-cbc pfs-group=modp2048",
+        "/ip ipsec peer add name={peer_name} address={remote_public_ip}/32 local-address={local_public_ip} exchange-mode=ike2 profile={profile_name}",
+        "/ip ipsec identity add peer={peer_name} auth-method=pre-shared-key secret={shared_key} generate-policy=no",
+        "/ip ipsec policy add src-address={local_subnet} dst-address={remote_subnet} sa-src-address={local_public_ip} sa-dst-address={remote_public_ip} tunnel=yes action=encrypt proposal={proposal_name}",
+        "/ip firewall nat add chain=srcnat action=accept src-address={local_subnet} dst-address={remote_subnet} comment=\"SiteToSite VPN NAT Bypass\"",
+        "/ip firewall nat move [find where comment=\"SiteToSite VPN NAT Bypass\"] 0",
+        "/ip firewall filter add chain=input action=accept protocol=udp src-address={remote_public_ip} dst-port=500,4500 comment=\"Allow IPsec IKE\"",
+        "/ip firewall filter add chain=input action=accept protocol=ipsec-esp src-address={remote_public_ip} comment=\"Allow IPsec ESP\"",
+        "/ip firewall filter add chain=forward action=accept ipsec-policy=in,ipsec comment=\"Allow IPsec Incoming Traffic\"",
+        "/ip firewall filter add chain=forward action=accept ipsec-policy=out,ipsec comment=\"Allow IPsec Outgoing Traffic\""
+    ]
+}

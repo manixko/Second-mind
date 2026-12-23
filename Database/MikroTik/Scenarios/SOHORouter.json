@@ -1,0 +1,63 @@
+{
+    "id": "SOHORouter",
+    "name": "SOHO Router Setup",
+    "description": "Basic home or small-office router setup. Assumes ether1 is the WAN port and ether2-ether5 are available LAN ports. WAN receives its address by DHCP.",
+    "inputs": [
+        {
+            "name": "wan_interface",
+            "label": "WAN Interface",
+            "type": "interface",
+            "default": "ether1"
+        },
+        {
+            "name": "lan_bridge",
+            "label": "LAN Bridge Name",
+            "type": "string",
+            "default": "bridge-LAN"
+        },
+        {
+            "name": "lan_ip",
+            "label": "LAN IP Address",
+            "type": "string",
+            "default": "192.168.88.1"
+        },
+        {
+            "name": "lan_network",
+            "label": "LAN Network",
+            "type": "string",
+            "default": "192.168.88.0/24"
+        },
+                {
+            "name": "pool_start",
+            "label": "DHCP Pool Start",
+            "type": "string",
+            "default": "192.168.88.10"
+        },
+        {
+            "name": "pool_end",
+            "label": "DHCP Pool End",
+            "type": "string",
+            "default": "192.168.88.254"
+        },
+        {
+            "name": "dns_servers",
+            "label": "DNS Servers",
+            "type": "string",
+            "default": "1.1.1.1,8.8.8.8"
+        }
+    ],
+        "commands": [
+        "/interface/bridge/add name={lan_bridge}",
+        "/interface/bridge/port/add bridge={lan_bridge} interface=ether2",
+        "/interface/bridge/port/add bridge={lan_bridge} interface=ether3",
+        "/interface/bridge/port/add bridge={lan_bridge} interface=ether4",
+        "/interface/bridge/port/add bridge={lan_bridge} interface=ether5",
+        "/ip/dhcp-client/add interface={wan_interface} add-default-route=yes use-peer-dns=no disabled=no",
+        "/ip/address/add address={lan_ip}/24 interface={lan_bridge}",
+        "/ip/pool/add name=pool-LAN ranges={pool_start}-{pool_end}",
+        "/ip/dhcp-server/network/add address={lan_network} gateway={lan_ip} dns-server={lan_ip}",
+        "/ip/dhcp-server/add name=dhcp-LAN interface={lan_bridge} address-pool=pool-LAN disabled=no",
+        "/ip/dns/set allow-remote-requests=yes servers={dns_servers}",
+        "/ip/firewall/nat/add chain=srcnat out-interface={wan_interface} action=masquerade"
+    ]
+}

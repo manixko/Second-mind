@@ -1,0 +1,32 @@
+{
+    "id": "BasicFirewall",
+    "name": "Basic Firewall Setup",
+    "description": "Simple starter firewall for a router with one WAN interface and one LAN subnet. Allows established traffic and LAN access, drops invalid traffic, blocks WAN ping and unsolicited WAN forwarding. Changes SSH and Winbox default ports for remote management. Use on a clean firewall or review existing rules first.",
+    "inputs": [
+        {
+            "name": "wan_interface",
+            "label": "WAN Interface",
+            "type": "interface",
+            "default": "ether1"
+        },
+        {
+            "name": "lan_subnet",
+            "label": "LAN Subnet",
+            "type": "string",
+            "default": "192.168.88.0/24"
+        }
+    ],
+    "commands": [
+        "/ip/firewall/filter/add chain=input src-address={lan_subnet} action=accept comment=\"BasicFirewall: allow LAN to router\" place-before=0",
+        "/ip/firewall/filter/add chain=input in-interface={wan_interface} protocol=icmp icmp-options=8:0 action=drop comment=\"BasicFirewall: drop WAN ping\" place-before=0",
+        "/ip/firewall/filter/add chain=input in-interface={wan_interface} protocol=udp src-port=67 dst-port=68 action=accept comment=\"BasicFirewall: allow DHCP client\" place-before=0",
+        "/ip/firewall/filter/add chain=input connection-state=invalid action=drop comment=\"BasicFirewall: drop invalid input\" place-before=0",
+        "/ip/firewall/filter/add chain=input connection-state=established,related,untracked action=accept comment=\"BasicFirewall: allow established input\" place-before=0",
+        "/ip/firewall/filter/add chain=forward in-interface={wan_interface} connection-state=new connection-nat-state=!dstnat action=drop comment=\"BasicFirewall: drop unsolicited WAN forwarding\" place-before=0",
+        "/ip/firewall/filter/add chain=forward src-address={lan_subnet} action=accept comment=\"BasicFirewall: allow LAN forwarding\" place-before=0",
+        "/ip/firewall/filter/add chain=forward connection-state=invalid action=drop comment=\"BasicFirewall: drop invalid forward\" place-before=0",
+        "/ip/firewall/filter/add chain=forward connection-state=established,related,untracked action=accept comment=\"BasicFirewall: allow established forward\" place-before=0",
+        "/ip/service/set [find name=ssh] port=2222",
+        "/ip/service/set [find name=winbox] port=8292"
+    ]
+}

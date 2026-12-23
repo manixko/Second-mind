@@ -77,7 +77,6 @@ class SecondMindApp(ctk.CTk):
             args=(protocol, host, port, username, password),
             daemon=True,
         ).start()
-
     def _connect_worker(self, protocol, host, port, username, password):
         client = None
         try:
@@ -343,6 +342,7 @@ class WorkspaceView(ctk.CTkFrame):
         self.config_manager = ConfigManager()
         self.current_vendor = ""
         self.selected_config = None
+        self.current_item_type = "configuration"
         self.input_widgets = {}
         self.device_client = None
         self.interfaces = []
@@ -543,36 +543,66 @@ class WorkspaceView(ctk.CTkFrame):
 
     def _load_vendor_configs(self):
         self._clear_options()
+
         try:
             configs = self.config_manager.get_configs(self.current_vendor)
+            scenarios = self.config_manager.get_scenarios(self.current_vendor)
         except (FileNotFoundError, OSError, ValueError) as exc:
-            configs = []
             self.empty_options = ctk.CTkLabel(
-                self.options_list, text=f"Could not load configurations:\n{exc}",
+                self.options_list, text=f"Could not load device tools:\\n{exc}",
                 justify="left", anchor="w", wraplength=175,
                 text_color=("#B42318", "#FF8B82")
             )
             self.empty_options.pack(fill="x", padx=8, pady=12)
             return
 
-        if not configs:
-            self.empty_options = ctk.CTkLabel(
-                self.options_list, text=f"No configurations found for {self.current_vendor}.",
-                justify="left", anchor="w", wraplength=175,
-                text_color=("#687386", "#8995A8")
-            )
-            self.empty_options.pack(fill="x", padx=8, pady=12)
-            return
+        ctk.CTkLabel(
+            self.options_list, text="CONFIGURATIONS",
+            anchor="w", text_color=("#687386", "#8995A8"),
+            font=ctk.CTkFont(size=10, weight="bold")
+        ).pack(fill="x", padx=6, pady=(8, 5))
 
-        for item in configs:
-            button = ctk.CTkButton(
-                self.options_list, text=item.get("name", item["id"]),
-                anchor="w", height=38, corner_radius=8,
-                fg_color="transparent", border_width=1,
-                text_color=("#202938", "#E7ECF5"),
-                command=lambda config_id=item["id"]: self._select_config(config_id)
-            )
-            button.pack(fill="x", padx=4, pady=4)
+        if configs:
+            for item in configs:
+                button = ctk.CTkButton(
+                    self.options_list, text=item.get("name", item["id"]),
+                    anchor="w", height=38, corner_radius=8,
+                    fg_color="transparent", border_width=1,
+                    text_color=("#202938", "#E7ECF5"),
+                    command=lambda config_id=item["id"]: self._select_config(config_id)
+                )
+                button.pack(fill="x", padx=4, pady=4)
+        else:
+            ctk.CTkLabel(
+                self.options_list, text="No configurations found.",
+                anchor="w", text_color=("#8995A8", "#8995A8")
+            ).pack(fill="x", padx=6, pady=(2, 8))
+
+        ctk.CTkLabel(
+            self.options_list, text="SCENARIOS",
+            anchor="w", text_color=("#687386", "#8995A8"),
+            font=ctk.CTkFont(size=10, weight="bold")
+        ).pack(fill="x", padx=6, pady=(20, 5))
+
+        if scenarios:
+            for item in scenarios:
+                button = ctk.CTkButton(
+                    self.options_list,
+                    text=f"▣  {item.get('name', item['id'])}",
+                    anchor="w", height=40, corner_radius=8,
+                    fg_color=("#EAF1FF", "#25344A"),
+                    hover_color=("#DCE8FF", "#30445F"),
+                    text_color=("#1D4ED8", "#D7E6FF"),
+                    border_width=1,
+                    command=lambda scenario_id=item["id"]: self._select_scenario(scenario_id)
+                )
+                button.pack(fill="x", padx=4, pady=4)
+
+        else:
+            ctk.CTkLabel(
+                self.options_list, text="No scenarios found.",
+                anchor="w", text_color=("#8995A8", "#8995A8")
+            ).pack(fill="x", padx=6, pady=(2, 8))
 
     def _clear_form(self):
         for widget in self.inputs_frame.winfo_children():
@@ -640,9 +670,22 @@ class WorkspaceView(ctk.CTkFrame):
             messagebox.showerror("Configuration error", str(exc), parent=self)
             return
 
+        self._display_config(config, config_id, item_type="configuration")
+
+    def _select_scenario(self, scenario_id):
+        try:
+            scenario = self.config_manager.load_scenario(self.current_vendor, scenario_id)
+        except (FileNotFoundError, ValueError, OSError) as exc:
+            messagebox.showerror("Scenario error", str(exc), parent=self)
+            return
+
+        self._display_config(scenario, scenario_id, item_type="scenario")
+
+    def _display_config(self, config, item_id, item_type):
         self.selected_config = config
+        self.current_item_type = item_type
         self._clear_form()
-        self.config_title.configure(text=config.get("name", config_id))
+        self.config_title.configure(text=config.get("name", item_id))
         self.config_description.configure(
             text=config.get("description", "No description available."),
             wraplength=520
@@ -679,7 +722,6 @@ class WorkspaceView(ctk.CTkFrame):
                         anchor="w",
                         text_color=("#B42318", "#FF8B82"),
                     )
-                    # A label is not a valid input; the validation below prevents execution.
                     self.input_widgets[name] = widget
                     continue
             elif choices:
@@ -703,10 +745,10 @@ class WorkspaceView(ctk.CTkFrame):
             widget.grid(row=row * 2 + 1, column=0, sticky="ew", padx=2, pady=(0, 3))
             self.input_widgets[name] = widget
 
+        button_text = "Execute scenario" if item_type == "scenario" else "Execute configuration"
+        self.config_execute_button.configure(text=button_text)
         self.config_execute_button.pack(fill="x", pady=(16, 12))
 
-        # A long form may have been scrolled down. Return to the top whenever
-        # a new configuration is selected so short forms are immediately visible.
         self.after_idle(self._scroll_form_to_top)
 
     def _scroll_form_to_top(self):
@@ -772,9 +814,14 @@ class WorkspaceView(ctk.CTkFrame):
             state="disabled" if busy else "normal",
             text="…" if busy else "Run"
         )
+        default_text = (
+            "Execute scenario"
+            if self.current_item_type == "scenario"
+            else "Execute configuration"
+        )
         self.config_execute_button.configure(
             state="disabled" if busy else "normal",
-            text="Executing…" if busy else "Execute configuration"
+            text="Executing…" if busy else default_text
         )
 
     def clear_terminal(self):

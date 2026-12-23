@@ -1,0 +1,42 @@
+{
+    "id": "BasicFirewall",
+    "name": "Basic Firewall",
+    "description": "Basic traffic filtering using an extended access control list. Blocks routed IP traffic from a specified source host.",
+    "inputs": [
+        {
+            "name": "hostname",
+            "type": "string",
+            "default": "Basic-Firewall",
+            "required": true
+        },
+        {
+            "name": "acl_name",
+            "type": "string",
+            "default": "BASIC-FILTER",
+            "required": true
+        },
+        {
+            "name": "blocked_ip",
+            "type": "string",
+            "default": "192.168.1.50",
+            "required": true
+        },
+        {
+            "name": "lan_interface",
+            "type": "string",
+            "default": "GigabitEthernet0/0",
+            "required": true
+        }
+    ],
+    "commands": [
+        "configure terminal",
+        "hostname {hostname}",
+        "ip access-list extended {acl_name}",
+        "deny ip host {blocked_ip} any",
+        "permit ip any any",
+        "exit",
+        "interface {lan_interface}",
+        "ip access-group {acl_name} in",
+        "end"
+    ]
+}

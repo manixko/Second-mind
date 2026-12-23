@@ -1,0 +1,41 @@
+{
+    "id": "BasicSwitch",
+    "name": "Basic Switch",
+    "description": "Basic Layer 2 switch configuration with hostname, management IP address and default gateway.",
+    "inputs": [
+        {
+            "name": "hostname",
+            "type": "string",
+            "default": "Access-Switch",
+            "required": true
+        },
+        {
+            "name": "management_ip",
+            "type": "string",
+            "default": "192.168.1.2",
+            "required": true
+        },
+        {
+            "name": "subnet_mask",
+            "type": "string",
+            "default": "255.255.255.0",
+            "required": true
+        },
+        {
+            "name": "default_gateway",
+            "type": "string",
+            "default": "192.168.1.1",
+            "required": true
+        }
+    ],
+    "commands": [
+        "configure terminal",
+        "hostname {hostname}",
+        "interface vlan 1",
+        "ip address {management_ip} {subnet_mask}",
+        "no shutdown",
+        "exit",
+        "ip default-gateway {default_gateway}",
+        "end"
+    ]
+}

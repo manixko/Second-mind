@@ -1,0 +1,66 @@
+{
+    "id": "HotspotGateway",
+    "name": "Hotspot Gateway Setup",
+    "description": "Basic MikroTik Hotspot setup on one LAN interface, including DHCP and internet NAT. Assumes ether1 is the DHCP WAN interface and the selected Hotspot interface is a dedicated LAN port.",
+    "inputs": [
+        {
+            "name": "wan_interface",
+            "label": "WAN Interface",
+            "type": "interface",
+            "default": "ether1"
+        },
+        {
+            "name": "hotspot_interface",
+            "label": "Hotspot Interface",
+            "type": "interface",
+            "default": "ether2"
+        },
+        {
+            "name": "hotspot_ip",
+            "label": "Hotspot Router IP",
+            "type": "string",
+            "default": "10.10.10.1"
+        },       {
+            "name": "hotspot_network",
+            "label": "Hotspot Network",
+            "type": "string",
+            "default": "10.10.10.0/24"
+        },
+        {
+            "name": "pool_start",
+            "label": "DHCP Pool Start",
+            "type": "string",
+            "default": "10.10.10.10"
+        },
+        {
+            "name": "pool_end",
+            "label": "DHCP Pool End",
+            "type": "string",
+            "default": "10.10.10.254"
+        },
+        {
+            "name": "hotspot_username",
+            "label": "Hotspot Username",
+            "type": "string",
+            "default": "user1"
+        },
+        {
+            "name": "hotspot_password",
+            "label": "Hotspot Password",
+            "type": "string"
+        }
+    ],
+    "commands": [
+        "/ip/dhcp-client/add interface={wan_interface} add-default-route=yes use-peer-dns=no disabled=no",
+        "/ip/address/add address={hotspot_ip}/24 interface={hotspot_interface}",
+        "/ip/pool/add name=hs-pool ranges={pool_start}-{pool_end}",
+        "/ip/dhcp-server/network/add address={hotspot_network} gateway={hotspot_ip} dns-server={hotspot_ip}",
+        "/ip/dhcp-server/add name=dhcp-hotspot interface={hotspot_interface} address-pool=hs-pool disabled=no",
+        "/ip/dns/set allow-remote-requests=yes servers=1.1.1.1,8.8.8.8",
+        "/ip/firewall/nat/add chain=srcnat out-interface={wan_interface} action=masquerade",
+        "/ip/hotspot/profile/add name=hs-profile hotspot-address={hotspot_ip}",
+        "/ip/hotspot/add name=hotspot1 interface={hotspot_interface} address-pool=hs-pool profile=hs-profile disabled=no",
+        "/ip/hotspot/user/profile/add name=hs-users shared-users=1",
+        "/ip/hotspot/user/add name={hotspot_username} password={hotspot_password} profile=hs-users"
+    ]
+}

@@ -42,6 +42,46 @@ class ConfigManager:
 
         return configs
 
+    def get_scenarios(self, vendor):
+        vendor_path = self._get_vendor_path(vendor)
+        scenarios_path = vendor_path / "Scenarios"
+
+        if not scenarios_path.is_dir():
+            return []
+
+        scenarios = []
+        for file in sorted(scenarios_path.glob("*.json")):
+            try:
+                scenario = self._read_json(file)
+                scenarios.append({
+                    "id": scenario.get("id", file.stem),
+                    "name": scenario.get("name", file.stem),
+                    "description": scenario.get("description", ""),
+                    "file": file.stem,
+                    "command_count": len(scenario.get("commands", []))
+                    if isinstance(scenario.get("commands", []), list) else 0,
+                })
+            except (ValueError, OSError):
+                continue
+
+        return scenarios
+
+    def load_scenario(self, vendor, scenario_id):
+        vendor_path = self._get_vendor_path(vendor)
+        scenario_path = vendor_path / "Scenarios" / f"{scenario_id}.json"
+
+        if not scenario_path.is_file():
+            raise FileNotFoundError(
+                f"Scenario not found: {scenario_path}"
+            )
+
+        scenario = self._read_json(scenario_path)
+
+        if scenario.get("id", scenario_id) != scenario_id:
+            raise ValueError("Scenario ID mismatch")
+
+        return scenario
+
     def load_config(self, vendor, config_id):
         vendor_path = self._get_vendor_path(vendor)
         config_path = vendor_path / f"{config_id}.json"
